@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webhooks e HTTP Requests · Laboratório n8n</title>
+<meta name="description" content="Uma aula prática de Webhooks e HTTP Requests com n8n e Open-Meteo.">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header><div class="wrap top"><a class="brand" href="#"><span>◆</span> Laboratório n8n</a><nav aria-label="Aula"><a href="#laboratorio">Laboratório</a><a href="#montagem">Montagem</a><a href="#fundamentos">Fundamentos</a><a href="#recursos">Recursos</a></nav></div></header>
+<main>
+<section class="wrap hero">
+<div><p class="label">AUTOMAÇÃO NA PRÁTICA</p><h1>Webhooks e<br><em>HTTP Requests</em></h1><p>Consulte a temperatura de uma cidade e acompanhe o caminho dos dados entre o navegador, o n8n e uma API pública.</p><a class="button" href="#laboratorio">Testar o fluxo</a></div>
+<div class="diagram" aria-label="Caminho da consulta"><p class="label">CAMINHO DA CONSULTA</p><ol><li><b>Navegador</b><small>Envia a cidade</small></li><li><b>Webhook · n8n</b><small>Recebe e inicia o fluxo</small></li><li><b>HTTP Request · n8n</b><small>Consulta a API Open-Meteo</small></li><li><b>Respond to Webhook · n8n</b><small>Devolve o JSON ao navegador</small></li></ol></div>
+</section>
+<section id="laboratorio" class="wrap section"><p class="label">AVANÇADO · FLUXO COMPLETO</p><h2>Consulte uma cidade</h2><div class="lab">
+<form id="consulta"><label for="city">Cidade</label><select id="city"><option value="sp">São Paulo</option><option value="rj">Rio de Janeiro</option><option value="bsb">Brasília</option></select>
+<label for="endpoint">URL do Webhook do n8n <small>(opcional)</small></label><input id="endpoint" type="url" placeholder="https://seu-n8n/webhook/clima-aula"><p class="hint">Deixe em branco para usar dados simulados. Para consultar a API pelo n8n, importe o fluxo e cole a URL do Webhook.</p><button class="button" type="submit">Executar consulta</button></form>
+<div class="terminal"><p class="label">RESPOSTA JSON</p><p id="status" role="status">Aguardando consulta</p><pre id="result" tabindex="0">{}</pre></div>
+</div></section>
+<section id="montagem" class="wrap section"><p class="label">INTERMEDIÁRIO · MONTAGEM</p><h2>Execute no seu n8n</h2><p>Você precisa de uma instância do n8n acessível pelo navegador. O fluxo usa a API pública Open-Meteo e dispensa chave de API.</p>
+<a class="button outline" href="workflow-n8n.json" download>Baixar workflow JSON</a>
+<ol class="steps">
+<li><strong>Importe o fluxo.</strong> No editor do n8n, abra o menu do workflow e escolha <i>Import from File</i>. Selecione o JSON baixado.</li>
+<li><strong>Copie a URL de teste.</strong> Abra o nó Webhook, escolha <i>Test URL</i> e clique em <i>Listen for test event</i>.</li>
+<li><strong>Envie a consulta.</strong> Cole a URL no formulário, selecione uma cidade e execute. Para cada novo teste, verifique se o Webhook ainda está ouvindo. Compare o JSON do site com a saída de cada nó no editor.</li>
+<li><strong>Use a URL de produção.</strong> Publique ou ative o workflow na sua versão do n8n e use a <i>Production URL</i>. Consulte <i>Executions</i> para inspecionar os resultados.</li>
+</ol>
+<details><summary>Como o fluxo funciona por dentro?</summary><p>O Webhook recebe <code>?cidade=sp</code>. O nó <i>Definir coordenadas</i> converte o código em latitude e longitude. O HTTP Request faz um GET para <code>https://api.open-meteo.com/v1/forecast</code> com <code>latitude</code>, <code>longitude</code>, <code>current=temperature_2m</code> e <code>timezone=America/Sao_Paulo</code>. O nó <i>Formatar resposta</i> seleciona os campos que o último nó devolve ao navegador.</p></details>
+<details><summary>O que verificar se a consulta falhar?</summary><p>Para erro 404, confira a URL e se o Webhook de teste está ouvindo ou o workflow de produção está ativo. Se a URL abre diretamente, mas falha no formulário, confira o CORS da instância e o campo <i>Allowed Origins (CORS)</i> do Webhook. Use HTTPS quando a página estiver hospedada em HTTPS. Se o erro estiver no HTTP Request, abra a execução e confira os parâmetros e o status da API.</p></details>
+</section>
+<section id="fundamentos" class="wrap section"><p class="label">BÁSICO · CONCEITOS</p><h2>Quem faz a chamada?</h2><div class="cards">
+<article><h3>Webhook recebe</h3><p>É uma URL que outro sistema chama para iniciar uma automação. Nesta aula, o navegador dispara o evento com um GET quando você executa a consulta.</p></article>
+<article><h3>HTTP Request envia</h3><p>É o nó que faz uma chamada HTTP para outro serviço. Neste caso, o n8n usa GET para ler a temperatura. Em outras automações, POST pode enviar um JSON para criar um registro.</p></article>
+<article><h3>JSON carrega os dados</h3><p>O JSON organiza campos e valores. Experimente comparar <code>temperatura</code>, <code>unidade</code> e <code>horarioLocal</code> entre duas respostas.</p></article>
+</div><aside><h3>Desafio para entregar</h3><p>Adicione uma cidade ao formulário e ao nó <i>Definir coordenadas</i>. Teste duas cidades e entregue um print da execução, uma resposta JSON e uma frase explicando quem chama o Webhook e quem chama a API.</p></aside></section>
+<section id="recursos" class="wrap section"><p class="label">PARA CONSULTAR</p><h2>Documentação e vídeos</h2><div class="cards resources">
+<article><h3>Documentação oficial</h3><ul><li><a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/">Webhook do n8n</a></li><li><a href="https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest/">HTTP Request do n8n</a></li><li><a href="https://open-meteo.com/en/docs">API Open-Meteo</a></li></ul></article>
+<article><h3>Canais no YouTube</h3><ul><li><a href="https://www.youtube.com/@n8n-io">n8n oficial</a> · tutoriais em inglês</li><li><a href="https://www.youtube.com/@FilipeDeschamps">Filipe Deschamps</a> · programação e fundamentos de integração em português</li><li><a href="https://www.youtube.com/results?search_query=n8n+webhook+http+request+portugu%C3%AAs">Tutoriais de Webhook e HTTP Request em português</a></li></ul></article>
+</div></section>
+</main><footer><div class="wrap">Laboratório n8n · Atividade de aula</div></footer>
+</body></html>

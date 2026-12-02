@@ -1,0 +1,160 @@
+{
+  "name": "Aula · Webhook e HTTP Request",
+  "nodes": [
+    {
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "clima-aula",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "53a7bafe-5eee-48f8-9965-64431741c000",
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "feb79bf1-b119-4164-b850-4e770da84230"
+    },
+    {
+      "name": "Definir coordenadas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const cidades = {\n  sp: { cidade: 'São Paulo', latitude: -23.55, longitude: -46.63 },\n  rj: { cidade: 'Rio de Janeiro', latitude: -22.91, longitude: -43.17 },\n  bsb: { cidade: 'Brasília', latitude: -15.78, longitude: -47.93 },\n};\nconst codigo = $input.first().json.query?.cidade;\nif (typeof codigo !== 'string' || !Object.hasOwn(cidades, codigo)) {\n  throw new Error('Informe cidade=sp, cidade=rj ou cidade=bsb.');\n}\nreturn [{ json: cidades[codigo] }];"
+      },
+      "id": "53a7bafe-5eee-48f8-9965-64431741c001",
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "latitude",
+              "value": "={{ $json.latitude }}"
+            },
+            {
+              "name": "longitude",
+              "value": "={{ $json.longitude }}"
+            },
+            {
+              "name": "current",
+              "value": "temperature_2m"
+            },
+            {
+              "name": "timezone",
+              "value": "America/Sao_Paulo"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "53a7bafe-5eee-48f8-9965-64431741c002",
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "name": "Formatar resposta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const clima = $input.first().json;\nreturn [{ json: {\n  cidade: $('Definir coordenadas').first().json.cidade,\n  temperatura: clima.current.temperature_2m,\n  unidade: clima.current_units.temperature_2m,\n  horarioLocal: clima.current.time,\n  fonte: 'Open-Meteo',\n} }];"
+      },
+      "id": "53a7bafe-5eee-48f8-9965-64431741c003",
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
+      },
+      "id": "53a7bafe-5eee-48f8-9965-64431741c004",
+      "position": [
+        960,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Definir coordenadas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Definir coordenadas": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Formatar resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatar resposta": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
